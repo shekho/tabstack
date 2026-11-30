@@ -298,6 +298,25 @@ test('a tab in a group nests under the group task, even an empty group', async (
     assert.equal(p.tasks.get(tab.remote.taskId).parent_id, group.remote.taskId);
 });
 
+test('a tab task unknown here is recognized by name and not shown as a group todo', async () => {
+    const p = fakeTodoist();
+    const TAB = fixedNames('**[Tab]** ', 'TabStack', 'Untitled', [], ['Tab: ']);
+    let group = await sync(record({ key: 'g', title: 'Trip', todos: [todo('pack')] }), p, 10);
+    // Its record is gone here (or it was made on another device), so its ID isn't in tabTaskIds.
+    const tab = await syncRecord(record({ key: 't', title: 'Hotels', notes: 'n', notesUpdatedAt: 1 }), p, {
+        now: 10, names: TAB, projectId: PROJECT, parentTaskId: group.remote.taskId,
+    });
+    const tabTaskId = tab.remote.taskId;
+    // An earlier version pulled the tab task in as a todo.
+    group = await sync(group, p, 20);
+    assert.ok(group.todos.some((t) => t.remoteId === tabTaskId));
+
+    group = await syncRecord(group, p, { now: 30, names: NAMES, projectId: PROJECT, isTabTaskName: TAB.isTaskName });
+    assert.deepEqual(group.todos.map((t) => t.title), ['pack']);
+    assert.ok(p.tasks.has(tabTaskId));
+    assert.equal(p.tasks.get(tabTaskId).parent_id, group.remote.taskId);
+});
+
 test('deleting a group keeps its tabs: the group task stays as their container', async () => {
     const p = fakeTodoist();
     const TAB = fixedNames('Tab: ');

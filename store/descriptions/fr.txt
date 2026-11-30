@@ -1,0 +1,11 @@
+TabStack affiche des notes et une liste de tâches à côté de la page sur laquelle vous travaillez.
+
+- Des notes et des tâches pour chaque groupe d'onglets : passez à n'importe quel onglet d'un groupe, et le volet latéral affiche les notes et les tâches de ce groupe.
+- Des notes et des tâches aussi pour les onglets isolés, affichées sous celles du groupe.
+- Synchronisation bidirectionnelle avec Todoist : chaque groupe et chaque onglet devient une tâche dans un projet TabStack, avec vos notes dans sa description et vos tâches en sous-tâches. Modifiez-les dans Todoist sur votre téléphone, et les changements reviennent ici.
+- Ajoutez une étoile aux tâches importantes, cochez-les une fois terminées et réorganisez-les par glisser-déposer ou avec Alt+Haut/Bas.
+- Quand vous fermez un onglet qui contient des notes, choisissez de les conserver ou de les supprimer.
+- Fonctionne hors connexion ; vos modifications se synchronisent dès que vous êtes de nouveau en ligne.
+- Disponible en 11 langues, y compris les langues qui s'écrivent de droite à gauche.
+
+Confidentialité : vos notes restent dans votre navigateur et dans votre propre compte Todoist. TabStack n'a pas de serveur et ne collecte aucune donnée.

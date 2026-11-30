@@ -1,6 +1,6 @@
 {
   "name": "tabstack",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Edge extension: notes and todos per tab group, synced to Microsoft To Do.",

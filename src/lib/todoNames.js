@@ -40,6 +40,26 @@ export function formatRaw(entry, ...subs) {
 
 const unique = (values) => [...new Set(values.filter(Boolean))];
 
+// Splits a "$1" name format into the text before and after the title.
+const SENTINEL = '\u0000';
+function affixes(format) {
+    const parts = format?.split(SENTINEL) ?? [];
+    return parts.length === 2 ? { prefix: parts[0], suffix: parts[1] } : null;
+}
+
+/*
+    Returns whether content is a name the extension gives (or gave) tasks of
+    this kind, in any bundled language.
+*/
+function nameMatcher(keyList, all) {
+    const forms = unique(keyList.flatMap((key) => [t(key, SENTINEL), ...all.map((c) => formatRaw(c[key], SENTINEL))]))
+        .map(affixes)
+        .filter((a) => a && (a.prefix || a.suffix));
+    return (content) =>
+        typeof content === 'string' &&
+        forms.some((a) => content.length > a.prefix.length + a.suffix.length && content.startsWith(a.prefix) && content.endsWith(a.suffix));
+}
+
 /*
     Returns the names sync.js needs for a record kind ('group' or 'tab').
 */
@@ -55,6 +75,7 @@ export async function todoNamesFor(kind) {
         taskNames: (title) =>
             unique([t(keys.task, title), ...all.map((c) => formatRaw(c[keys.task], title)), ...legacyTaskNames(title)]),
         legacyTaskNames,
+        isTaskName: nameMatcher([keys.task, ...keys.legacy], all),
         projectName: t(PROJECT_KEY),
         projectNames: unique([t(PROJECT_KEY), ...all.map((c) => formatRaw(c[PROJECT_KEY])), ...legacyProjectNames]),
         legacyProjectNames,

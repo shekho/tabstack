@@ -77,6 +77,16 @@ function autoGrow(el) {
     if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`;
 }
 
+// Text wraps differently at a new panel width, so heights set at the old width
+// would leave gaps (wider) or scrollbars (narrower).
+let lastWidth = 0;
+new ResizeObserver(([entry]) => {
+    const width = Math.round(entry.contentRect.width);
+    if (width === lastWidth) return;
+    lastWidth = width;
+    for (const el of document.querySelectorAll('textarea')) autoGrow(el);
+}).observe(document.body);
+
 function reportError(e) {
     console.error(e);
     renderStatus({ state: 'error', message: e.message });
@@ -240,7 +250,9 @@ class Pane {
 
     renderTodos() {
         const { open, done, toggle, count } = this.el;
-        if (this.dragging || [open, done].some((l) => l.contains(document.activeElement))) {
+        // Don't redraw under a title being edited (or a drag); clicks on the check,
+        // star, or delete buttons must redraw right away.
+        if (this.dragging || this.editingTitle()) {
             this.todosStale = true;
             return;
         }
@@ -248,6 +260,11 @@ class Pane {
         const todos = this.rec.todos.filter((t) => !t.deleted);
         const openTodos = todos.filter((t) => !t.done);
         const doneTodos = todos.filter((t) => t.done);
+
+        // Keep keyboard focus on the same button of the same task across the redraw.
+        const active = document.activeElement;
+        const focusTask = this.root.contains(active) ? active.closest?.('.task')?.dataset.id : null;
+        const focusClass = focusTask ? ['check', 'star', 'delete'].find((c) => active.classList.contains(c)) : null;
 
         open.replaceChildren(...openTodos.map((t) => this.todoItem(t)));
         toggle.hidden = doneTodos.length === 0;
@@ -257,6 +274,12 @@ class Pane {
         done.replaceChildren(...doneTodos.map((t) => this.todoItem(t)));
         // Size multi-line titles once they're in the document.
         for (const el of this.root.querySelectorAll('.task-title')) autoGrow(el);
+        if (focusClass) this.root.querySelector(`.task[data-id="${CSS.escape(focusTask)}"] .${focusClass}`)?.focus();
+    }
+
+    editingTitle() {
+        const el = document.activeElement;
+        return el?.classList.contains('task-title') && this.root.contains(el);
     }
 
     todoItem(todo) {
@@ -344,7 +367,7 @@ class Pane {
             li.classList.remove('dragging');
             this.dragging = null;
             this.commitOrder();
-            if (this.todosStale && !this.el.open.contains(document.activeElement)) this.renderTodos();
+            if (this.todosStale && !this.editingTitle()) this.renderTodos();
         });
         return grip;
     }

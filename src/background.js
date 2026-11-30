@@ -406,6 +406,7 @@ function syncOne(key, { force = false } = {}) {
 
         const provider = todoist();
         const names = await todoNamesFor(kind);
+        const tabNames = kind === store.KIND_GROUP ? await todoNamesFor(store.KIND_TAB) : null;
         let parentTaskId = null;
         let groupKey = null;
         if (kind === store.KIND_TAB) {
@@ -421,6 +422,7 @@ function syncOne(key, { force = false } = {}) {
                 parentTaskId,
                 force,
                 tabTaskIds: kind === store.KIND_GROUP ? await allTabTaskIds() : new Set(),
+                isTabTaskName: tabNames ? tabNames.isTaskName : () => false,
             });
         } catch (e) {
             // The project may have been deleted or archived; check it again next time.

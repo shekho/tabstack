@@ -7,7 +7,7 @@
 // group). A task's content is the record's name and its description holds the
 // notes. Each todo is a subtask of its record's task; the star maps to priority.
 // So a group's task has two kinds of subtasks: its own todos and its tabs'
-// tasks, told apart by tabTaskIds.
+// tasks, told apart by tabTaskIds and isTabTaskName.
 //
 // Provider interface (see todoist.js):
 //   getProject(id) -> project | null       listProjects() -> [project]
@@ -21,7 +21,9 @@
 //
 // Options: parentTaskId (the group's task for a tab in a group, else null),
 // force (create the task even with no content, for a group holding tabs), and
-// tabTaskIds (IDs of all tab tasks, excluded from a group's todos).
+// tabTaskIds (IDs of all tab tasks known here) and isTabTaskName(content) (a
+// tab task's name, for tab tasks whose record is gone here or came from another
+// device); tasks matching either are excluded from a group's todos.
 //
 // Conflict rule: a field changed locally since the last sync wins; otherwise a
 // remote change (updated_at differs from what we last saw) is pulled.
@@ -59,6 +61,7 @@ export function fixedNames(
         taskName: (title) => prefix + title,
         taskNames: (title) => [prefix + title, ...legacyPrefixes.map((p) => p + title)],
         legacyTaskNames: (title) => legacyPrefixes.map((p) => p + title),
+        isTaskName: (content) => [prefix, ...legacyPrefixes].some((p) => content.length > p.length && content.startsWith(p)),
         projectName,
         projectNames: [projectName, ...legacyProjectNames],
         legacyProjectNames,
@@ -122,9 +125,18 @@ function forgetRemote(rec) {
 export async function syncRecord(
     input,
     provider,
-    { now = Date.now(), names, projectId, parentTaskId = null, force = false, tabTaskIds = new Set() }
+    {
+        now = Date.now(),
+        names,
+        projectId,
+        parentTaskId = null,
+        force = false,
+        tabTaskIds = new Set(),
+        isTabTaskName = () => false,
+    }
 ) {
     const rec = structuredClone(input);
+    const isTabTask = (task) => tabTaskIds.has(task.id) || isTabTaskName(task.content ?? '');
     // Records synced to another service start fresh here.
     if (rec.remote?.provider !== PROVIDER) forgetRemote(rec);
     // The whole tab or group was deleted here: delete its task (and subtasks) in
@@ -133,9 +145,9 @@ export async function syncRecord(
     if (rec.remote.deleteTaskId) {
         const id = rec.remote.deleteTaskId;
         delete rec.remote.deleteTaskId;
-        const children = tabTaskIds.size ? await provider.listTasks({ parentId: id }) : [];
-        if (children.some((t) => tabTaskIds.has(t.id))) {
-            for (const t of children) if (!tabTaskIds.has(t.id)) await provider.deleteTask(t.id);
+        const children = await provider.listTasks({ parentId: id });
+        if (children.some(isTabTask)) {
+            for (const t of children) if (!isTabTask(t)) await provider.deleteTask(t.id);
             if (await provider.getTask(id)) {
                 await provider.updateTask(id, { description: '' });
                 rec.remote.taskId = id;
@@ -156,7 +168,7 @@ export async function syncRecord(
     if (!parent) {
         const candidates = new Set(names.taskNames(title));
         const matches = (await provider.listTasks({ projectId })).filter(
-            (t) => candidates.has(t.content) && !tabTaskIds.has(t.id)
+            (t) => candidates.has(t.content) && !isTabTask(t)
         );
         parent = matches.find((t) => (t.parent_id ?? null) === parentTaskId) ?? matches[0];
         if (!parent) {
@@ -203,11 +215,16 @@ export async function syncRecord(
     rec.remote.notesModified = parent.updated_at;
 
     // A group's subtasks include its tabs' tasks; those aren't the group's todos.
-    const listed = (await provider.listTasks({ parentId: parent.id })).filter((t) => !tabTaskIds.has(t.id));
+    const subtasks = await provider.listTasks({ parentId: parent.id });
+    const listed = subtasks.filter((t) => !isTabTask(t));
     const remoteOrder = new Map(listed.map((t) => [t.id, t.child_order]));
     const active = new Map(listed.map((t) => [t.id, t]));
+    // Tab tasks an earlier version pulled in as todos: drop them here, but keep
+    // the tasks in Todoist.
+    const tabIds = new Set(subtasks.filter(isTabTask).map((t) => t.id));
     const todos = [];
     for (const todo of rec.todos) {
+        if (todo.remoteId && (tabIds.has(todo.remoteId) || tabTaskIds.has(todo.remoteId) || isTabTaskName(todo.title))) continue;
         const changed = todo.updatedAt > since;
         const remote = todo.remoteId ? active.get(todo.remoteId) : undefined;
         active.delete(todo.remoteId);
@@ -240,6 +257,7 @@ export async function syncRecord(
                 continue;
             }
             const task = await provider.getTask(todo.remoteId);
+            if (task && isTabTask(task)) continue;
             if (task) {
                 if (!changed) {
                     todos.push({ ...todo, ...fromRemote(task), remoteModified: task.updated_at });
