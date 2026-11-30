@@ -271,5 +271,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "탭: $1"
+    },
+    "addDueDate": {
+        "message": "기한 추가"
+    },
+    "changeDueDate": {
+        "message": "기한 변경"
+    },
+    "dueOn": {
+        "message": "기한: $1"
+    },
+    "dueToday": {
+        "message": "오늘"
+    },
+    "dueTomorrow": {
+        "message": "내일"
+    },
+    "dueYesterday": {
+        "message": "어제"
+    },
+    "overdue": {
+        "message": "기한 지남"
+    },
+    "renameGroup": {
+        "message": "클릭하여 탭 그룹 이름 바꾸기"
+    },
+    "groupNameLabel": {
+        "message": "탭 그룹 이름"
     }
 }

@@ -3,7 +3,7 @@ TabStack keeps notes and a to-do list next to the page you're working on.
 - Notes and tasks for every tab group: switch to any tab in a group, and the side pane shows that group's notes and tasks.
 - Notes and tasks for single tabs too, shown below the group's.
 - Two-way sync with Todoist: each group and tab becomes a task in a TabStack project, with your notes in its description and your tasks as subtasks. Edit them in Todoist on your phone, and the changes come back.
-- Star important tasks, check them off, and reorder them by dragging or with Alt+Up/Down.
+- Give tasks due dates, star the important ones, check them off, and reorder them by dragging or with Alt+Up/Down.
 - When you close a tab that has notes, choose whether to keep or delete them.
 - Works offline; your changes sync when you're back online.
 - Available in 11 languages, including right-to-left support.

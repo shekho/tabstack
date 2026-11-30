@@ -271,5 +271,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "标签页: $1"
+    },
+    "addDueDate": {
+        "message": "添加截止日期"
+    },
+    "changeDueDate": {
+        "message": "更改截止日期"
+    },
+    "dueOn": {
+        "message": "截止日期: $1"
+    },
+    "dueToday": {
+        "message": "今天"
+    },
+    "dueTomorrow": {
+        "message": "明天"
+    },
+    "dueYesterday": {
+        "message": "昨天"
+    },
+    "overdue": {
+        "message": "已过期"
+    },
+    "renameGroup": {
+        "message": "单击以重命名标签页组"
+    },
+    "groupNameLabel": {
+        "message": "标签页组名称"
     }
 }

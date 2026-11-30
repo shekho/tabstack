@@ -301,5 +301,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "علامة تبويب: $1"
+    },
+    "addDueDate": {
+        "message": "إضافة تاريخ استحقاق"
+    },
+    "changeDueDate": {
+        "message": "تغيير تاريخ الاستحقاق"
+    },
+    "dueOn": {
+        "message": "تاريخ الاستحقاق $1"
+    },
+    "dueToday": {
+        "message": "اليوم"
+    },
+    "dueTomorrow": {
+        "message": "غدًا"
+    },
+    "dueYesterday": {
+        "message": "أمس"
+    },
+    "overdue": {
+        "message": "متأخرة"
+    },
+    "renameGroup": {
+        "message": "انقر لإعادة تسمية مجموعة علامات التبويب"
+    },
+    "groupNameLabel": {
+        "message": "اسم مجموعة علامات التبويب"
     }
 }

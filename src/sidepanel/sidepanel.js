@@ -18,6 +18,7 @@ const ICONS = {
     chevron: '<path d="M7.5 5l5 5-5 5"/>',
     star: '<polygon points="10,2.8 12.2,7.4 17.2,7.9 13.4,11.3 14.5,16.3 10,13.7 5.5,16.3 6.6,11.3 2.8,7.9 7.8,7.4"/>',
     trash: '<path d="M4 6h12M8 6V4.5h4V6M5.5 6l.8 10h7.4l.8-10M8.5 9v4.5M11.5 9v4.5"/>',
+    calendar: '<rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/>',
     sync: '<path d="M15.5 8.5A5.8 5.8 0 0 0 5 6.6M4.5 11.5A5.8 5.8 0 0 0 15 13.4"/><path d="M5 3.5v3.3h3.3M15 16.5v-3.3h-3.3"/>',
     gear: '<path d="M8.48 4.3L8.79 2.5L11.21 2.5L11.52 4.3A5.9 5.9 0 0 1 12.96 4.9L14.45 3.84L16.16 5.55L15.1 7.04A5.9 5.9 0 0 1 15.7 8.48L17.5 8.79L17.5 11.21L15.7 11.52A5.9 5.9 0 0 1 15.1 12.96L16.16 14.45L14.45 16.16L12.96 15.1A5.9 5.9 0 0 1 11.52 15.7L11.21 17.5L8.79 17.5L8.48 15.7A5.9 5.9 0 0 1 7.04 15.1L5.55 16.16L3.84 14.45L4.9 12.96A5.9 5.9 0 0 1 4.3 11.52L2.5 11.21L2.5 8.79L4.3 8.48A5.9 5.9 0 0 1 4.9 7.04L3.84 5.55L5.55 3.84L7.04 4.9A5.9 5.9 0 0 1 8.48 4.3Z"/><circle cx="10" cy="10" r="2.4"/>',
     person: '<circle cx="10" cy="7" r="3"/><path d="M4 16.5c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5"/>',
@@ -129,6 +130,40 @@ class Pane {
         };
         this.wire();
         this.wireReorder();
+        if (kind === 'group') this.wireRename();
+    }
+
+    // The group's name is edited in place and renames the tab group in Edge;
+    // the background then renames its Todoist task.
+    wireRename() {
+        const { title } = this.el;
+        title.contentEditable = 'plaintext-only';
+        title.spellcheck = false;
+        title.setAttribute('role', 'textbox');
+        title.setAttribute('aria-label', t('groupNameLabel'));
+        title.classList.add('editable');
+        title.addEventListener('focus', () => {
+            // Untitled groups show a placeholder; start from an empty name.
+            if (!activeGroup?.title) title.textContent = '';
+            getSelection().selectAllChildren(title);
+        });
+        title.addEventListener('keydown', (e) => {
+            if (isSubmitKey(e)) {
+                e.preventDefault();
+                title.blur();
+            } else if (e.key === 'Escape') {
+                title.textContent = activeGroup?.title ?? '';
+                title.blur();
+            }
+        });
+        title.addEventListener('blur', () => {
+            const name = title.textContent.replace(/\s+/g, ' ').trim();
+            const group = activeGroup;
+            if (group && name !== group.title) {
+                chrome.tabGroups.update(group.id, { title: name }).catch(reportError);
+            }
+            this.renderHeader();
+        });
     }
 
     wire() {
@@ -236,8 +271,9 @@ class Pane {
     // heading: {icon: Node, title, details: string[]}; open-task count is appended.
     setHeading({ icon: iconNode, title, details }) {
         this.el.icon.replaceChildren(iconNode);
-        this.el.title.textContent = title;
-        this.el.title.title = title;
+        // Don't overwrite a name being typed.
+        if (document.activeElement !== this.el.title) this.el.title.textContent = title;
+        this.el.title.title = this.kind === 'group' ? t('renameGroup') : title;
         const open = this.rec ? this.rec.todos.filter((t) => !t.deleted && !t.done).length : 0;
         const parts = [...details];
         if (open) parts.push(tp('openTasks', open));
@@ -264,7 +300,7 @@ class Pane {
         // Keep keyboard focus on the same button of the same task across the redraw.
         const active = document.activeElement;
         const focusTask = this.root.contains(active) ? active.closest?.('.task')?.dataset.id : null;
-        const focusClass = focusTask ? ['check', 'star', 'delete'].find((c) => active.classList.contains(c)) : null;
+        const focusClass = focusTask ? ['check', 'star', 'delete', 'due-add', 'due-label'].find((c) => active.classList.contains(c)) : null;
 
         open.replaceChildren(...openTodos.map((t) => this.todoItem(t)));
         toggle.hidden = doneTodos.length === 0;
@@ -277,9 +313,10 @@ class Pane {
         if (focusClass) this.root.querySelector(`.task[data-id="${CSS.escape(focusTask)}"] .${focusClass}`)?.focus();
     }
 
+    // A title being edited or a date picker being open; a redraw would interrupt it.
     editingTitle() {
         const el = document.activeElement;
-        return el?.classList.contains('task-title') && this.root.contains(el);
+        return (el?.classList.contains('task-title') || el?.classList.contains('due-input')) && this.root.contains(el);
     }
 
     todoItem(todo) {
@@ -334,7 +371,48 @@ class Pane {
         star.classList.toggle('on', !!todo.important);
         star.setAttribute('aria-pressed', String(!!todo.important));
 
-        li.append(check, title, del);
+        // Due date: a hidden date input whose picker opens from the date under
+        // the title, or from the calendar button when there's no date yet.
+        const dueInput = document.createElement('input');
+        dueInput.type = 'date';
+        dueInput.className = 'due-input';
+        dueInput.tabIndex = -1;
+        dueInput.setAttribute('aria-hidden', 'true');
+        dueInput.value = todo.due ?? '';
+        dueInput.addEventListener('change', () => {
+            const due = dueInput.value || null;
+            dueInput.blur();
+            if (due !== (todo.due ?? null)) this.updateTodo(todo.id, { due });
+        });
+        const pickDue = () => {
+            dueInput.focus();
+            try {
+                dueInput.showPicker();
+            } catch {
+                dueInput.blur();
+            }
+        };
+
+        const body = document.createElement('div');
+        body.className = 'task-body';
+        body.append(title);
+        if (todo.due) {
+            const { text, overdue } = describeDue(todo.due);
+            const label = document.createElement('button');
+            label.type = 'button';
+            label.className = 'due-label';
+            label.classList.toggle('overdue', overdue && !todo.done);
+            label.title = t('changeDueDate');
+            label.setAttribute('aria-label', [t('dueOn', text), overdue && !todo.done ? t('overdue') : ''].filter(Boolean).join(', '));
+            label.append(icon('calendar'), Object.assign(document.createElement('span'), { textContent: text }));
+            label.addEventListener('click', pickDue);
+            body.append(label);
+        }
+        body.append(dueInput);
+
+        li.append(check, body);
+        if (!todo.due && !todo.done) li.append(iconButton('calendar', 'due-add', t('addDueDate'), pickDue));
+        li.append(del);
         if (!todo.done) li.prepend(this.grip(li));
         if (authState.signedIn) {
             const synced = isSyncedRecord(this.rec) && todo.remoteId && todo.updatedAt <= (this.rec.lastSyncAt ?? 0);
@@ -416,6 +494,28 @@ class Pane {
 }
 
 // ---- Sync badges ------------------------------------------------------------
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/*
+    Describes a YYYY-MM-DD due date relative to today: Today, Tomorrow,
+    Yesterday, or a short localized date (with the year when it isn't this year).
+    Returns {text, overdue}.
+*/
+function describeDue(due) {
+    const [y, m, d] = due.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const days = Math.round((date - today) / DAY_MS);
+    const overdue = days < 0;
+    if (days === 0) return { text: t('dueToday'), overdue };
+    if (days === 1) return { text: t('dueTomorrow'), overdue };
+    if (days === -1) return { text: t('dueYesterday'), overdue };
+    const opts = { weekday: 'short', month: 'short', day: 'numeric' };
+    if (y !== today.getFullYear()) opts.year = 'numeric';
+    return { text: new Intl.DateTimeFormat(uiLanguage(), opts).format(date), overdue };
+}
 
 // Collapsed task lists, by record key, remembered across sessions.
 const COLLAPSED_KEY = 'tasksCollapsed';

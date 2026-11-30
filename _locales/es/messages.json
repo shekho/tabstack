@@ -277,5 +277,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "Pestaña: $1"
+    },
+    "addDueDate": {
+        "message": "Agregar fecha de vencimiento"
+    },
+    "changeDueDate": {
+        "message": "Cambiar fecha de vencimiento"
+    },
+    "dueOn": {
+        "message": "Vence: $1"
+    },
+    "dueToday": {
+        "message": "Hoy"
+    },
+    "dueTomorrow": {
+        "message": "Mañana"
+    },
+    "dueYesterday": {
+        "message": "Ayer"
+    },
+    "overdue": {
+        "message": "Vencida"
+    },
+    "renameGroup": {
+        "message": "Haz clic para cambiar el nombre del grupo de pestañas"
+    },
+    "groupNameLabel": {
+        "message": "Nombre del grupo de pestañas"
     }
 }

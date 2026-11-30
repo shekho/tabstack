@@ -14,6 +14,13 @@ function fakeTodoist() {
     const stamp = () => `2026-01-01T00:00:${String(++seq).padStart(2, '0')}Z`;
     const touch = (t) => Object.assign(t, { updated_at: stamp() });
     const clone = (t) => structuredClone(t);
+    // Like the API: due_date sets a full-day date, due_string "no date" clears it.
+    const applyDue = (t, { due_date: date, due_string: str, ...rest }) => {
+        Object.assign(t, rest);
+        if (date) t.due = { date, string: date, is_recurring: false };
+        else if (str === 'no date') t.due = null;
+        return t;
+    };
 
     const p = {
         tasks,
@@ -45,13 +52,13 @@ function fakeTodoist() {
         async createTask(body) {
             p.calls.push('create');
             const siblings = [...tasks.values()].filter((t) => (t.parent_id ?? null) === (body.parent_id ?? null));
-            const task = touch({ id: `T${++seq}`, description: '', priority: 1, checked: false, parent_id: null, child_order: siblings.length + 1, ...body });
+            const task = touch(applyDue({ id: `T${++seq}`, description: '', priority: 1, checked: false, parent_id: null, due: null, child_order: siblings.length + 1 }, body));
             tasks.set(task.id, task);
             return clone(task);
         },
         async updateTask(id, patch) {
             p.calls.push('update');
-            return clone(touch(Object.assign(tasks.get(id), patch)));
+            return clone(touch(applyDue(tasks.get(id), patch)));
         },
         async closeTask(id) {
             p.calls.push('close');
@@ -399,4 +406,52 @@ test('ensureProject renames a project with an earlier name, but not one the user
     p.projects.get(PROJECT).name = 'Tab Group Notes';
     assert.equal(await ensureProject(p, NAMES, null), PROJECT);
     assert.equal(p.projects.get(PROJECT).name, 'TabStack');
+});
+
+test('due dates sync both ways and can be cleared on either side', async () => {
+    const p = fakeTodoist();
+    let rec = await sync(record({ todos: [todo('a', { due: '2026-12-05' }), todo('b', { due: null })] }), p, 10);
+    const task = (id) => p.tasks.get(rec.todos.find((t) => t.id === id).remoteId);
+    assert.equal(task('a').due.date, '2026-12-05');
+    assert.equal(task('b').due, null);
+
+    // Changed here: pushed.
+    rec = { ...rec, todos: rec.todos.map((t) => (t.id === 'a' ? { ...t, due: '2026-12-06', updatedAt: 11 } : t)) };
+    rec = await sync(rec, p, 20);
+    assert.equal(task('a').due.date, '2026-12-06');
+
+    // Changed in Todoist, including a date with a time: pulled as the date.
+    p.remoteEdit(task('b').id, { due: { date: '2026-12-07T09:00:00', string: 'Dec 7 9am', is_recurring: false } });
+    rec = await sync(rec, p, 30);
+    assert.equal(rec.todos.find((t) => t.id === 'b').due, '2026-12-07');
+
+    // Cleared here: removed in Todoist.
+    rec = { ...rec, todos: rec.todos.map((t) => (t.id === 'a' ? { ...t, due: null, updatedAt: 31 } : t)) };
+    rec = await sync(rec, p, 40);
+    assert.equal(task('a').due, null);
+
+    // Cleared in Todoist: removed here.
+    p.remoteEdit(task('b').id, { due: null });
+    rec = await sync(rec, p, 50);
+    assert.equal(rec.todos.find((t) => t.id === 'b').due, null);
+});
+
+test('todos from before due dates keep the Todoist date and pick it up', async () => {
+    const p = fakeTodoist();
+    // No due field, as saved by earlier versions.
+    let rec = await sync(record({ todos: [todo('a')] }), p, 10);
+    const id = rec.todos[0].remoteId;
+    p.tasks.get(id).due = { date: '2026-12-05', string: 'every friday', is_recurring: true };
+    rec = { ...rec, todos: rec.todos.map(({ due, ...t }) => ({ ...t, remoteModified: p.tasks.get(id).updated_at })) };
+
+    // Not changed anywhere: the date is filled in.
+    rec = await sync(rec, p, 20);
+    assert.equal(rec.todos[0].due, '2026-12-05');
+
+    // Renamed here by an older todo with no due field: the recurring date is kept.
+    rec = { ...rec, todos: rec.todos.map(({ due, ...t }) => ({ ...t, title: 'a2', updatedAt: 21 })) };
+    rec = await sync(rec, p, 30);
+    assert.equal(p.tasks.get(id).content, 'a2');
+    assert.equal(p.tasks.get(id).due.string, 'every friday');
+    assert.equal(rec.todos[0].due, '2026-12-05');
 });

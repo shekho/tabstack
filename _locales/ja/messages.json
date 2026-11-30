@@ -271,5 +271,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "タブ: $1"
+    },
+    "addDueDate": {
+        "message": "期限を追加"
+    },
+    "changeDueDate": {
+        "message": "期限を変更"
+    },
+    "dueOn": {
+        "message": "期限: $1"
+    },
+    "dueToday": {
+        "message": "今日"
+    },
+    "dueTomorrow": {
+        "message": "明日"
+    },
+    "dueYesterday": {
+        "message": "昨日"
+    },
+    "overdue": {
+        "message": "期限切れ"
+    },
+    "renameGroup": {
+        "message": "クリックしてタブ グループの名前を変更"
+    },
+    "groupNameLabel": {
+        "message": "タブ グループ名"
     }
 }

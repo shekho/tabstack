@@ -97,22 +97,35 @@ export async function ensureProject(provider, names, knownId) {
     return project.id;
 }
 
+// A todo's due date is a local date, YYYY-MM-DD, or null. Todoist's can also
+// have a time or repeat; those are kept as long as the date isn't changed here.
+const dueDate = (task) => task.due?.date?.slice(0, 10) ?? null;
+
 const fromRemote = (task) => ({
     title: task.content,
     done: !!task.checked,
     important: (task.priority ?? PRIORITY_NORMAL) > PRIORITY_NORMAL,
+    due: dueDate(task),
 });
 
 // Fields to send so the remote task matches the todo, or null if it already does.
-// Keeps a user's p2/p3 priority as long as the todo stays starred.
+// Keeps a user's p2/p3 priority as long as the todo stays starred. A todo from
+// before due dates existed (due undefined) leaves the remote date alone.
 function patchFor(todo, task) {
     const patch = {};
     if (todo.title !== task.content) patch.content = todo.title;
     if (!!todo.important !== fromRemote(task).important) {
         patch.priority = todo.important ? PRIORITY_IMPORTANT : PRIORITY_NORMAL;
     }
+    if (todo.due !== undefined && todo.due !== dueDate(task)) {
+        if (todo.due) patch.due_date = todo.due;
+        else patch.due_string = 'no date';
+    }
     return Object.keys(patch).length ? patch : null;
 }
+
+// Fills in the due date of a todo from before due dates existed.
+const withDue = (todo, task) => (todo.due === undefined ? { ...todo, due: dueDate(task) } : todo);
 
 function forgetRemote(rec) {
     rec.remote = { provider: PROVIDER };
@@ -240,8 +253,8 @@ export async function syncRecord(
                 const patch = patchFor(todo, remote);
                 const latest = patch ? await provider.updateTask(remote.id, patch) : remote;
                 if (todo.done) await provider.closeTask(remote.id);
-                todos.push({ ...todo, remoteModified: latest.updated_at });
-            } else if (remote.updated_at !== todo.remoteModified) {
+                todos.push({ ...withDue(todo, latest), remoteModified: latest.updated_at });
+            } else if (remote.updated_at !== todo.remoteModified || todo.due === undefined) {
                 todos.push({ ...todo, ...fromRemote(remote), remoteModified: remote.updated_at });
             } else {
                 todos.push(todo);
@@ -266,7 +279,7 @@ export async function syncRecord(
                 const patch = patchFor(todo, task);
                 const latest = patch ? await provider.updateTask(task.id, patch) : task;
                 if (!todo.done) await provider.reopenTask(task.id);
-                todos.push({ ...todo, remoteModified: latest.updated_at });
+                todos.push({ ...withDue(todo, latest), remoteModified: latest.updated_at });
                 continue;
             }
             // Deleted in Todoist. That wins unless the todo was edited here since.
@@ -278,6 +291,7 @@ export async function syncRecord(
             project_id: projectId,
             parent_id: parent.id,
             priority: todo.important ? PRIORITY_IMPORTANT : PRIORITY_NORMAL,
+            ...(todo.due ? { due_date: todo.due } : {}),
         });
         if (todo.done) await provider.closeTask(task.id);
         todos.push({ ...todo, remoteId: task.id, remoteModified: task.updated_at });

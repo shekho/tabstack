@@ -277,5 +277,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "Scheda: $1"
+    },
+    "addDueDate": {
+        "message": "Aggiungi data di scadenza"
+    },
+    "changeDueDate": {
+        "message": "Modifica data di scadenza"
+    },
+    "dueOn": {
+        "message": "Scadenza: $1"
+    },
+    "dueToday": {
+        "message": "Oggi"
+    },
+    "dueTomorrow": {
+        "message": "Domani"
+    },
+    "dueYesterday": {
+        "message": "Ieri"
+    },
+    "overdue": {
+        "message": "Scaduta"
+    },
+    "renameGroup": {
+        "message": "Fai clic per rinominare il gruppo di schede"
+    },
+    "groupNameLabel": {
+        "message": "Nome del gruppo di schede"
     }
 }

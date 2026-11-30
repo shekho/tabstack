@@ -277,5 +277,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "Guia: $1"
+    },
+    "addDueDate": {
+        "message": "Adicionar data de conclusão"
+    },
+    "changeDueDate": {
+        "message": "Alterar data de conclusão"
+    },
+    "dueOn": {
+        "message": "Vence em $1"
+    },
+    "dueToday": {
+        "message": "Hoje"
+    },
+    "dueTomorrow": {
+        "message": "Amanhã"
+    },
+    "dueYesterday": {
+        "message": "Ontem"
+    },
+    "overdue": {
+        "message": "Atrasada"
+    },
+    "renameGroup": {
+        "message": "Clique para renomear o grupo de guias"
+    },
+    "groupNameLabel": {
+        "message": "Nome do grupo de guias"
     }
 }

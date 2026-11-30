@@ -277,5 +277,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "Onglet : $1"
+    },
+    "addDueDate": {
+        "message": "Ajouter une date d'échéance"
+    },
+    "changeDueDate": {
+        "message": "Modifier la date d'échéance"
+    },
+    "dueOn": {
+        "message": "Échéance : $1"
+    },
+    "dueToday": {
+        "message": "Aujourd'hui"
+    },
+    "dueTomorrow": {
+        "message": "Demain"
+    },
+    "dueYesterday": {
+        "message": "Hier"
+    },
+    "overdue": {
+        "message": "En retard"
+    },
+    "renameGroup": {
+        "message": "Cliquez pour renommer le groupe d'onglets"
+    },
+    "groupNameLabel": {
+        "message": "Nom du groupe d'onglets"
     }
 }

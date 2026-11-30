@@ -277,5 +277,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "Tab: $1"
+    },
+    "addDueDate": {
+        "message": "Fälligkeitsdatum hinzufügen"
+    },
+    "changeDueDate": {
+        "message": "Fälligkeitsdatum ändern"
+    },
+    "dueOn": {
+        "message": "Fällig: $1"
+    },
+    "dueToday": {
+        "message": "Heute"
+    },
+    "dueTomorrow": {
+        "message": "Morgen"
+    },
+    "dueYesterday": {
+        "message": "Gestern"
+    },
+    "overdue": {
+        "message": "Überfällig"
+    },
+    "renameGroup": {
+        "message": "Klicken, um die Tabgruppe umzubenennen"
+    },
+    "groupNameLabel": {
+        "message": "Name der Tabgruppe"
     }
 }

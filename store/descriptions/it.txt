@@ -3,7 +3,7 @@ TabStack mostra note e un elenco di attività accanto alla pagina su cui stai la
 - Note e attività per ogni gruppo di schede: passa a una qualsiasi scheda di un gruppo e il riquadro laterale mostra le note e le attività di quel gruppo.
 - Note e attività anche per le singole schede, mostrate sotto quelle del gruppo.
 - Sincronizzazione bidirezionale con Todoist: ogni gruppo e ogni scheda diventa un'attività in un progetto TabStack, con le note nella descrizione e le attività come sottoattività. Modificale in Todoist sul telefono e le modifiche tornano qui.
-- Aggiungi una stella alle attività importanti, completale con un segno di spunta e riordinale trascinandole o con Alt+Su/Giù.
+- Assegna una data di scadenza alle attività, aggiungi una stella a quelle importanti, completale con un segno di spunta e riordinale trascinandole o con Alt+Su/Giù.
 - Quando chiudi una scheda con delle note, scegli se conservarle o eliminarle.
 - Funziona anche offline; le modifiche vengono sincronizzate quando torni online.
 - Disponibile in 11 lingue, comprese quelle che si scrivono da destra a sinistra.

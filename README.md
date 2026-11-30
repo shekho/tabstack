@@ -10,17 +10,18 @@ An Edge (Chromium) extension that adds a side pane with **notes and a todo list 
 | Tab group | A task in that project named **`[Group]`** `<group title>`, with the notes in its description |
 | Tab | A task named **`[Tab]`** `<page title>`, with the notes in its description. It's a subtask of its group's task, or at the top of the project when the tab isn't in a group. |
 | Names | `[Group]` and `[Tab]` are bold in Todoist (Markdown `**[Group]**`). Tasks named in the earlier `Tab group:` / `Tab:` format are renamed on their next sync. |
-| Todo | A subtask of that task (title, completed state, order, and the star as priority 1) |
+| Todo | A subtask of that task (title, completed state, order, due date, and the star as priority 1) |
 
 - Everything goes in one project because Todoist's free plan allows only a few projects.
 - A task is created only once a tab or group has notes or todos. A group's task is also created when one of its tabs needs a parent.
 - Moving a tab into, out of, or between groups moves its task in Todoist. A closed tab's task stays where it was.
 - Deleting a group in the pane deletes the group's own notes and tasks; its tabs' tasks stay, with the group's task kept as their container.
-- Renaming a group renames its task. A tab's task keeps the page title it had when its first note or task was added; later navigation doesn't rename it.
+- Renaming a group renames its task. You can rename a group in Edge or by clicking its name at the top of the pane, which renames the tab group in Edge too. A tab's task keeps the page title it had when its first note or task was added; later navigation doesn't rename it.
 - The trash button next to a tab's or group's title deletes all its notes and tasks, and its task in Todoist. The trash button in the Notes heading clears just the notes. Both ask first. When a tab with notes or tasks closes, the pane asks whether to delete them (here and in Todoist), with **Remember my choice**. Settings (the gear) has the same choice: ask, keep, or delete. Closing a whole window or a tab group keeps everything, and if the pane isn't open the question waits until it is.
 - If you delete the task in Todoist, the next sync recreates it from local data. Completing it in Todoist completes its subtasks; adding a new todo here reopens it.
 - A change made in the extension since the last sync wins over a change made in Todoist. Otherwise, changes made in Todoist are pulled in.
 - A todo already completed here and later deleted in Todoist stays here as completed; delete it here too.
+- Due dates are whole days. A Todoist due date with a time or a repeat shows here as its date, and keeps its time and repeat until you change the date here. Completing a repeating task here moves it to its next date in Todoist, and the next sync shows it open again with that date.
 - Sync runs about 2 seconds after an edit, when you switch tabs, every 5 minutes, and when you click **Sync**.
 ## Install (unpacked)
 
@@ -78,6 +79,6 @@ npm test        # unit tests for the sync logic and translations (Node 20+)
 ## Known limitations
 
 - Sync is last-writer-wins per field, with no merge of concurrent text edits to the notes.
-- Only direct subtasks of a tab's or group's task are synced; deeper subtasks, due dates, and labels added in Todoist are left alone.
+- Only direct subtasks of a tab's or group's task are synced; deeper subtasks and labels added in Todoist are left alone.
 - Tokens are stored in `chrome.storage.local` for this browser profile.
 - Switching from the earlier Microsoft To Do version starts sync fresh: existing notes and todos are uploaded to Todoist, and the To Do lists are left as they are.

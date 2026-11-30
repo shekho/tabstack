@@ -370,5 +370,41 @@
     "todoistTaskTabLegacy1": {
         "message": "Tab: $1",
         "description": "Earlier format of the tab task name, used to find and rename existing tasks. Never change it."
+    },
+    "addDueDate": {
+        "message": "Add due date",
+        "description": "Tooltip of a task's calendar button when the task has no due date."
+    },
+    "changeDueDate": {
+        "message": "Change due date",
+        "description": "Tooltip of a task's due date when it has one; clicking it opens a date picker."
+    },
+    "dueOn": {
+        "message": "Due $1",
+        "description": "Accessible label of a task's due date. $1 is the date, such as Today or Fri, Dec 5."
+    },
+    "dueToday": {
+        "message": "Today",
+        "description": "Due date shown under a task due today."
+    },
+    "dueTomorrow": {
+        "message": "Tomorrow",
+        "description": "Due date shown under a task due tomorrow."
+    },
+    "dueYesterday": {
+        "message": "Yesterday",
+        "description": "Due date shown under a task that was due yesterday."
+    },
+    "overdue": {
+        "message": "Overdue",
+        "description": "Accessible text added to the due date of a task that is past due."
+    },
+    "renameGroup": {
+        "message": "Click to rename the tab group",
+        "description": "Tooltip of the tab group's name in the pane header; clicking it lets the user rename the group in the browser."
+    },
+    "groupNameLabel": {
+        "message": "Tab group name",
+        "description": "Accessible label of the tab group name while it is edited."
     }
 }

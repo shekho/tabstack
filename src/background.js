@@ -139,7 +139,7 @@ function onSourceUpdated(kind, id, source) {
         rec = await rebindIfEmpty(kind, id, rec, bindings, match);
         const before = rec.title;
         rec = await updateMeta(kind, rec, source);
-        if (before !== rec.title && rec.remote?.listId) scheduleSync(rec.key);
+        if (before !== rec.title && rec.remote?.taskId) scheduleSync(rec.key);
     }).catch(console.error);
 }
 
@@ -249,16 +249,18 @@ const ops = {
         }),
     addTodo: ({ key, title }) =>
         edit(key, (rec, now) => {
-            rec.todos.push({ id: crypto.randomUUID(), title, done: false, updatedAt: now });
+            rec.todos.push({ id: crypto.randomUUID(), title, done: false, due: null, updatedAt: now });
         }),
     updateTodo: ({ key, id, patch }) =>
         edit(key, (rec, now) => {
             const todo = rec.todos.find((t) => t.id === id);
             if (!todo) return;
+            const due = 'due' in patch && (patch.due === null || /^\d{4}-\d{2}-\d{2}$/.test(patch.due)) ? patch.due : todo.due;
             Object.assign(todo, {
                 title: patch.title ?? todo.title,
                 done: patch.done ?? todo.done,
                 important: patch.important ?? todo.important ?? false,
+                due,
                 updatedAt: now,
             });
         }),

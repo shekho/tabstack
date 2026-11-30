@@ -271,5 +271,32 @@
     },
     "todoistTaskTabLegacy1": {
         "message": "索引標籤: $1"
+    },
+    "addDueDate": {
+        "message": "新增到期日"
+    },
+    "changeDueDate": {
+        "message": "變更到期日"
+    },
+    "dueOn": {
+        "message": "到期日: $1"
+    },
+    "dueToday": {
+        "message": "今天"
+    },
+    "dueTomorrow": {
+        "message": "明天"
+    },
+    "dueYesterday": {
+        "message": "昨天"
+    },
+    "overdue": {
+        "message": "已逾期"
+    },
+    "renameGroup": {
+        "message": "按一下以重新命名索引標籤群組"
+    },
+    "groupNameLabel": {
+        "message": "索引標籤群組名稱"
     }
 }
