@@ -2,7 +2,7 @@ TabStack zeigt Notizen und eine Aufgabenliste neben der Seite an, an der Sie ger
 
 - Notizen und Aufgaben für jede Tabgruppe: Wechseln Sie zu einem beliebigen Tab einer Gruppe, und der Seitenbereich zeigt die Notizen und Aufgaben dieser Gruppe.
 - Notizen und Aufgaben auch für einzelne Tabs, angezeigt unter denen der Gruppe.
-- Synchronisierung in beide Richtungen mit Todoist: Jede Gruppe und jeder Tab wird zu einer Aufgabe in einem TabStack-Projekt, mit Ihren Notizen in der Beschreibung und Ihren Aufgaben als Unteraufgaben. Bearbeiten Sie sie in Todoist auf dem Smartphone, und die Änderungen kommen hierher zurück.
+- Synchronisierung in beide Richtungen mit Todoist: Jede Gruppe und jeder Tab wird zu einer Aufgabe in einem TabStack-Projekt, mit Ihren Notizen in der Beschreibung und Ihren Aufgaben als Unteraufgaben. Bearbeiten Sie sie in Todoist auf dem Smartphone, und die Änderungen kommen hierher zurück. Die Aufgabe jedes Tabs verlinkt auf seine Seite, sodass Sie sie aus Todoist wieder öffnen können.
 - Geben Sie Aufgaben ein Fälligkeitsdatum, markieren Sie wichtige mit einem Stern, haken Sie erledigte ab, und ordnen Sie sie per Drag & Drop oder mit Alt+Nach-oben/Nach-unten neu an.
 - Wenn Sie einen Tab mit Notizen schließen, entscheiden Sie, ob die Notizen behalten oder gelöscht werden.
 - Funktioniert offline; Ihre Änderungen werden synchronisiert, sobald Sie wieder online sind.

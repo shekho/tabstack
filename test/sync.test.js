@@ -455,3 +455,43 @@ test('todos from before due dates keep the Todoist date and pick it up', async (
     assert.equal(p.tasks.get(id).due.string, 'every friday');
     assert.equal(rec.todos[0].due, '2026-12-05');
 });
+
+test('a tab task name links to its page and follows the tab to a new address', async () => {
+    const TAB = fixedNames('**[Tab]** ', 'TabStack', 'Untitled', [], ['Tab: ']);
+    const p = fakeTodoist();
+    const url = 'https://example.com/a (b)?q=1';
+    let rec = await sync(record({ title: 'Hotels [Tokyo]', url, notes: 'n', notesUpdatedAt: 1 }), p, 10, TAB);
+    const content = () => p.tasks.get(rec.remote.taskId).content;
+    assert.equal(content(), '**[Tab]** [Hotels (Tokyo)](https://example.com/a%20%28b%29?q=1)');
+
+    // The tab navigated: the link follows it.
+    rec = await sync({ ...rec, url: 'https://example.com/c' }, p, 20, TAB);
+    assert.equal(content(), '**[Tab]** [Hotels (Tokyo)](https://example.com/c)');
+
+    // A name the user chose in Todoist is kept, even when the tab navigates.
+    p.remoteEdit(rec.remote.taskId, { content: 'My hotel list' });
+    rec = await sync({ ...rec, url: 'https://example.com/d' }, p, 30, TAB);
+    assert.equal(content(), 'My hotel list');
+});
+
+test('tab tasks from before links get one; pages that can\'t be linked keep a plain name', async () => {
+    const TAB = fixedNames('**[Tab]** ', 'TabStack', 'Untitled', [], ['Tab: ']);
+    const p = fakeTodoist();
+    // Named by an earlier version: plain current format and the older format.
+    const plain = p.remoteAdd({ content: '**[Tab]** Hotels' });
+    const older = p.remoteAdd({ content: 'Tab: Flights' });
+    const base = { notes: 'n', notesUpdatedAt: 1, lastSyncAt: 5 };
+    await sync(record({ key: 'h', title: 'Hotels', url: 'https://h.example/', ...base, remote: { provider: 'todoist', taskId: plain.id, title: 'Hotels' } }), p, 10, TAB);
+    await sync(record({ key: 'f', title: 'Flights', url: 'https://f.example/', ...base, remote: { provider: 'todoist', taskId: older.id, title: 'Flights' } }), p, 10, TAB);
+    assert.equal(p.tasks.get(plain.id).content, '**[Tab]** [Hotels](https://h.example/)');
+    assert.equal(p.tasks.get(older.id).content, '**[Tab]** [Flights](https://f.example/)');
+
+    // Found by its plain name when the task ID was lost: no duplicate.
+    const again = await sync(record({ key: 'h2', title: 'Hotels', url: 'https://h.example/', notes: 'n', notesUpdatedAt: 1 }), p, 20, TAB);
+    assert.equal(again.remote.taskId, plain.id);
+
+    const local = await sync(record({ key: 'l', title: 'Report', url: 'file:///C:/r.pdf', notes: 'n', notesUpdatedAt: 1 }), p, 30, TAB);
+    assert.equal(p.tasks.get(local.remote.taskId).content, '**[Tab]** Report');
+    const long = await sync(record({ key: 'x', title: 'Search', url: `https://s.example/?q=${'a'.repeat(600)}`, notes: 'n', notesUpdatedAt: 1 }), p, 40, TAB);
+    assert.equal(p.tasks.get(long.remote.taskId).content, '**[Tab]** Search');
+});

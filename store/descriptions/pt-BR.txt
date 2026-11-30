@@ -2,7 +2,7 @@ O TabStack mostra notas e uma lista de tarefas ao lado da página em que você e
 
 - Notas e tarefas para cada grupo de guias: mude para qualquer guia de um grupo e o painel lateral mostra as notas e tarefas desse grupo.
 - Notas e tarefas também para guias avulsas, exibidas abaixo das do grupo.
-- Sincronização nos dois sentidos com o Todoist: cada grupo e cada guia vira uma tarefa em um projeto TabStack, com suas notas na descrição e suas tarefas como subtarefas. Edite no Todoist pelo celular e as alterações voltam para cá.
+- Sincronização nos dois sentidos com o Todoist: cada grupo e cada guia vira uma tarefa em um projeto TabStack, com suas notas na descrição e suas tarefas como subtarefas. Edite no Todoist pelo celular e as alterações voltam para cá. A tarefa de cada guia tem um link para a página, para você abri-la de novo pelo Todoist.
 - Defina datas de conclusão para as tarefas, marque as importantes com estrela, conclua-as com um clique e reordene-as arrastando ou com Alt+Seta para cima/para baixo.
 - Ao fechar uma guia com notas, escolha se quer mantê-las ou excluí-las.
 - Funciona offline; suas alterações são sincronizadas quando você voltar a ficar online.

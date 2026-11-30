@@ -1,6 +1,6 @@
 # TabStack privacy policy
 
-Last updated: November 25, 2026
+Last updated: November 30, 2026
 
 TabStack is a browser extension that keeps notes and to-do lists for your tabs and tab groups, with optional sync to Todoist. This policy explains what data it handles.
 
@@ -19,8 +19,9 @@ Only if you sign in to Todoist, TabStack sends to your own Todoist account:
 
 - Your notes and tasks.
 - Page titles and tab group names, which are used as task names.
+- The address (URL) of each tab that has notes or tasks, as a link in its task name, so you can open the page from Todoist. Only `http` and `https` addresses are sent; addresses of local files and browser pages aren't.
 
-Page addresses (URLs) are not sent. To sign in, TabStack registers itself with Todoist under the extension's name and redirect address. Data in Todoist is handled under [Todoist's privacy policy](https://doist.com/privacy).
+TabStack doesn't send the addresses of tabs without notes or tasks. To sign in, TabStack registers itself with Todoist under the extension's name and redirect address. Data in Todoist is handled under [Todoist's privacy policy](https://doist.com/privacy).
 
 ## What TabStack does not do
 
@@ -36,4 +37,4 @@ Page addresses (URLs) are not sent. To sign in, TabStack registers itself with T
 
 ## Contact
 
-Questions about this policy: CONTACT_EMAIL
+Questions about this policy: open an issue at https://github.com/shekho/tabstack/issues

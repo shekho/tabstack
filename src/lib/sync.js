@@ -4,8 +4,8 @@
 // Layout in Todoist: all records live in one project (Todoist's free plan
 // allows only a few projects). Each tab group is a top-level task in it, and
 // each tab is a task under its group's task (or top-level when it isn't in a
-// group). A task's content is the record's name and its description holds the
-// notes. Each todo is a subtask of its record's task; the star maps to priority.
+// group). A task's content is the record's name (for a tab, a Markdown link to
+// its page) and its description holds the notes. Each todo is a subtask of its record's task; the star maps to priority.
 // So a group's task has two kinds of subtasks: its own todos and its tabs'
 // tasks, told apart by tabTaskIds and isTabTaskName.
 //
@@ -41,6 +41,21 @@ const PROVIDER = 'todoist';
 const MAX_TITLE_CHARS = 80;
 const PRIORITY_NORMAL = 1;
 const PRIORITY_IMPORTANT = 4;
+
+// Todoist rejects task names longer than this.
+const MAX_CONTENT_CHARS = 500;
+
+/*
+    The title as a Markdown link to the page, so the page opens from Todoist.
+    Only http and https pages get a link. Brackets in the title become
+    parentheses, and characters that would end the link are percent-encoded.
+*/
+export function linkedTitle(title, url) {
+    if (!url || !/^https?:\/\//i.test(url)) return title;
+    const text = title.replace(/\[/g, '(').replace(/\]/g, ')');
+    const href = url.replace(/[()\s<>]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+    return `[${text}](${href})`;
+}
 
 export function shortTitle(title) {
     const trimmed = title.trim();
@@ -171,6 +186,10 @@ export async function syncRecord(
     }
     const since = rec.lastSyncAt ?? 0;
     const title = shortTitle(rec.title || names.untitled);
+    // A tab's task name links to its page (groups have no URL). A link that
+    // would make the name too long is left out.
+    const linked = linkedTitle(title, rec.url);
+    const label = names.taskName(linked).length <= MAX_CONTENT_CHARS ? linked : title;
     const notesChanged = (rec.notesUpdatedAt ?? 0) > since;
 
     let parent = rec.remote.taskId ? await provider.getTask(rec.remote.taskId) : null;
@@ -179,7 +198,7 @@ export async function syncRecord(
 
     let created = false;
     if (!parent) {
-        const candidates = new Set(names.taskNames(title));
+        const candidates = new Set([...names.taskNames(label), ...names.taskNames(title)]);
         const matches = (await provider.listTasks({ projectId })).filter(
             (t) => candidates.has(t.content) && !isTabTask(t)
         );
@@ -190,7 +209,7 @@ export async function syncRecord(
             const hasContent = rec.notes || rec.todos.some((t) => !t.deleted);
             if (!hasContent && !force) return rec;
             parent = await provider.createTask({
-                content: names.taskName(title),
+                content: names.taskName(label),
                 description: rec.notes,
                 project_id: projectId,
                 ...(parentTaskId ? { parent_id: parentTaskId } : {}),
@@ -207,14 +226,21 @@ export async function syncRecord(
         parent = (await provider.getTask(parent.id)) ?? { ...parent, parent_id: parentTaskId };
     }
 
-    // Rename only when the title changes, not when the UI language does. A task
-    // still named the way an earlier version named it is updated to the
-    // current format; a name the user chose is left alone.
-    const legacy = names.legacyTaskNames?.(title) ?? [];
-    if (rec.remote.title !== title || (parent.content !== names.taskName(title) && legacy.includes(parent.content))) {
-        parent = await provider.updateTask(parent.id, { content: names.taskName(title) });
+    // Rename only when the title or page changes, not when the UI language does.
+    // A task still named the way this or an earlier version named it (without
+    // the link, with the tab's previous address, or in an older format) is
+    // updated to the current name; a name the user chose is left alone.
+    const wanted = names.taskName(label);
+    const ours = new Set([
+        names.taskName(title),
+        ...(rec.remote.label ? [names.taskName(rec.remote.label)] : []),
+        ...(names.legacyTaskNames?.(title) ?? []),
+    ]);
+    if (rec.remote.title !== title || (parent.content !== wanted && ours.has(parent.content))) {
+        parent = await provider.updateTask(parent.id, { content: wanted });
         rec.remote.title = title;
     }
+    rec.remote.label = label;
 
     if (!created) {
         if (notesChanged) {

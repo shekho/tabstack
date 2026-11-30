@@ -2,7 +2,7 @@ TabStack muestra notas y una lista de tareas junto a la página en la que trabaj
 
 - Notas y tareas para cada grupo de pestañas: cambia a cualquier pestaña de un grupo y el panel lateral mostrará las notas y tareas de ese grupo.
 - También notas y tareas para pestañas sueltas, que aparecen debajo de las del grupo.
-- Sincronización bidireccional con Todoist: cada grupo y cada pestaña se convierte en una tarea de un proyecto TabStack, con tus notas en la descripción y tus tareas como subtareas. Edítalas en Todoist desde el teléfono y los cambios volverán aquí.
+- Sincronización bidireccional con Todoist: cada grupo y cada pestaña se convierte en una tarea de un proyecto TabStack, con tus notas en la descripción y tus tareas como subtareas. Edítalas en Todoist desde el teléfono y los cambios volverán aquí. La tarea de cada pestaña enlaza a su página, para que puedas volver a abrirla desde Todoist.
 - Pon fechas de vencimiento a las tareas, marca con estrella las importantes, márcalas como completadas y reordénalas arrastrándolas o con Alt+Arriba/Abajo.
 - Al cerrar una pestaña con notas, elige si quieres conservarlas o eliminarlas.
 - Funciona sin conexión; los cambios se sincronizan cuando vuelves a conectarte.
