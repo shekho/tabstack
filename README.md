@@ -11,6 +11,7 @@ An Edge (Chromium) extension that adds a side pane with **notes and a todo list 
 | Tab | A task named **`[Tab]`** `<page title>`, with the notes in its description. The page title links to the tab's page (its last `http`/`https` address), so you can open it from Todoist; opening it in Edge brings the notes back. It's a subtask of its group's task, or at the top of the project when the tab isn't in a group. |
 | Names | `[Group]` and `[Tab]` are bold in Todoist (Markdown `**[Group]**`). Tasks named in the earlier `Tab group:` / `Tab:` format are renamed on their next sync. |
 | Todo | A subtask of that task (title, completed state, order, due date, and the star as priority 1) |
+| Bold and italic | Markdown in task names and descriptions, which Todoist shows formatted: `**bold**` and `*italic*` |
 
 - Everything goes in one project because Todoist's free plan allows only a few projects.
 - A task is created only once a tab or group has notes or todos. A group's task is also created when one of its tabs needs a parent.
@@ -23,6 +24,12 @@ An Edge (Chromium) extension that adds a side pane with **notes and a todo list 
 - A todo already completed here and later deleted in Todoist stays here as completed; delete it here too.
 - Due dates are whole days. A Todoist due date with a time or a repeat shows here as its date, and keeps its time and repeat until you change the date here. Completing a repeating task here moves it to its next date in Todoist, and the next sync shows it open again with that date.
 - Sync runs about 2 seconds after an edit, when you switch tabs, every 5 minutes, and when you click **Sync**.
+
+## Bold and italic
+
+- Ctrl+B and Ctrl+I (Cmd+B and Cmd+I on a Mac) make the selected text in notes and tasks bold or italic, or plain again. With no selection, they format the word at the cursor; between words, they start or stop bold or italic for what you type next.
+- Text is kept as Markdown, as Todoist keeps it: `**bold**` and `*italic*` (Todoist's `__bold__` and `_italic_` work too). So formatting made here shows in Todoist, and formatting made in Todoist shows here.
+- Notes and task titles show bold and italic while you aren't editing them. When you click or tab into one to edit it, the Markdown markers show.
 ## Install (unpacked)
 
 1. Open `edge://extensions`, turn on **Developer mode**, click **Load unpacked**, and select this folder.
@@ -48,7 +55,7 @@ The browser assigns new tab and group IDs every session, so the extension stores
 ## Development
 
 ```
-npm test        # unit tests for the sync logic and translations (Node 20+)
+npm test        # unit tests for the sync logic, formatting, and translations (Node 20+)
 ```
 
 ### Localization
@@ -66,6 +73,7 @@ npm test        # unit tests for the sync logic and translations (Node 20+)
 | [src/background.js](src/background.js) | Service worker: binds tabs and groups to records, serializes edits, schedules sync |
 | [src/sidepanel/](src/sidepanel/) | Side pane UI; tracks the active tab's group in its own window |
 | [src/lib/sync.js](src/lib/sync.js) | Two-way merge of one tab or group with Todoist |
+| [src/lib/markdown.js](src/lib/markdown.js) | Bold and italic: which Markdown markers pair up, and what Ctrl+B and Ctrl+I change |
 | [src/lib/todoist.js](src/lib/todoist.js) | Todoist REST API v1 client (paging, 401/429 retry) |
 | [src/lib/auth.js](src/lib/auth.js) | Todoist sign-in: dynamic client registration, auth code + PKCE, token refresh |
 | [src/lib/i18n.js](src/lib/i18n.js) | Message lookup, plurals, right-to-left, and pseudo-localization |
@@ -74,11 +82,13 @@ npm test        # unit tests for the sync logic and translations (Node 20+)
 
 ### Testing
 
-`npm test` covers the merge logic against an in-memory Todoist. The sign-in itself needs a real Todoist account and hasn't been covered by automated tests.
+`npm test` covers the merge logic against an in-memory Todoist, and bold and italic formatting. The sign-in itself needs a real Todoist account and hasn't been covered by automated tests.
 
 ## Known limitations
 
 - Sync is last-writer-wins per field, with no merge of concurrent text edits to the notes.
 - Only direct subtasks of a tab's or group's task are synced; deeper subtasks and labels added in Todoist are left alone.
+- The pane formats only bold and italic, reading each line on its own as CommonMark does. Other Markdown, like links, lists, and strikethrough, shows as typed (Todoist formats it).
+- Markdown can't end bold or italic between punctuation and a letter, as in `**(a)**b`. There, Ctrl+B and Ctrl+I take in the letter, or in rare cases leave the text as it is.
 - Tokens are stored in `chrome.storage.local` for this browser profile.
 - Switching from the earlier Microsoft To Do version starts sync fresh: existing notes and todos are uploaded to Todoist, and the To Do lists are left as they are.

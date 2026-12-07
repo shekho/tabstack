@@ -4,6 +4,7 @@ TabStack keeps notes and a to-do list next to the page you're working on.
 - Notes and tasks for single tabs too, shown below the group's.
 - Two-way sync with Todoist: each group and tab becomes a task in a TabStack project, with your notes in its description and your tasks as subtasks. Edit them in Todoist on your phone, and the changes come back. Each tab's task links to its page, so you can open it again from Todoist.
 - Give tasks due dates, star the important ones, check them off, and reorder them by dragging or with Alt+Up/Down.
+- Make text in notes and tasks bold or italic with Ctrl+B and Ctrl+I. It looks the same in Todoist.
 - When you close a tab that has notes, choose whether to keep or delete them.
 - Works offline; your changes sync when you're back online.
 - Available in 11 languages, including right-to-left support.

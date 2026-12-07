@@ -1,5 +1,6 @@
 import { t, tp, uiLanguage, formatNumber, localizeDocument, setRichText } from '../lib/i18n.js';
 import { isDirty } from '../lib/sync.js';
+import { emphasisRuns, toggleEmphasis } from '../lib/markdown.js';
 
 const $ = (id) => document.getElementById(id);
 const NO_GROUP = -1;
@@ -93,6 +94,133 @@ function reportError(e) {
     renderStatus({ state: 'error', message: e.message });
 }
 
+// ---- Bold and italic --------------------------------------------------------
+
+const IS_MAC = /mac/i.test(navigator.userAgentData?.platform ?? navigator.platform);
+const FORMAT_SHORTCUTS = IS_MAC ? 'Meta+B Meta+I' : 'Control+B Control+I';
+
+// A press moves the focus on pointerdown, but its click only comes after pointerup.
+let pressing = false;
+addEventListener('pointerdown', () => (pressing = true), true);
+addEventListener('pointerup', () => (pressing = false), true);
+addEventListener('pointercancel', () => (pressing = false), true);
+
+// Runs fn once a press in progress is over, so a layout change can't move what's being clicked.
+function afterPress(fn) {
+    if (!pressing) return fn();
+    const done = () => {
+        removeEventListener('pointerup', done, true);
+        removeEventListener('pointercancel', done, true);
+        setTimeout(fn);
+    };
+    addEventListener('pointerup', done, true);
+    addEventListener('pointercancel', done, true);
+}
+
+// Ctrl+B and Ctrl+I (Cmd on a Mac) make text bold or italic with Markdown markers, as Todoist keeps it.
+function addFormatKeys(textarea) {
+    textarea.addEventListener('keydown', (e) => {
+        const modifier = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+        if (!modifier || e.altKey || e.shiftKey || e.isComposing) return;
+        // The letter, or on layouts without Latin letters (like Arabic), the key in its place.
+        const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code.replace(/^Key/, '').toLowerCase();
+        const marker = { b: '**', i: '*' }[letter];
+        if (!marker) return;
+        e.preventDefault();
+        const edit = toggleEmphasis(textarea.value, textarea.selectionStart, textarea.selectionEnd, marker);
+        if (edit.from !== edit.to || edit.text) {
+            textarea.setSelectionRange(edit.from, edit.to);
+            // Typed through the editor, so Ctrl+Z undoes it and input listeners run.
+            if (!document.execCommand('insertText', false, edit.text)) {
+                textarea.setRangeText(edit.text);
+                textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
+        textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+    });
+    const keys = textarea.getAttribute('aria-keyshortcuts');
+    textarea.setAttribute('aria-keyshortcuts', keys ? `${keys} ${FORMAT_SHORTCUTS}` : FORMAT_SHORTCUTS);
+}
+
+/*
+    A textarea whose bold and italic show while it isn't being edited. The
+    textarea stays in the tab order and the accessibility tree, invisible over
+    the formatted copy; pressing the copy edits the text where it was pressed.
+*/
+class FormattedText {
+    constructor(textarea) {
+        this.textarea = textarea;
+        this.view = document.createElement('div');
+        this.view.className = 'md-view';
+        this.view.dir = 'auto';
+        this.view.hidden = true;
+        this.view.setAttribute('aria-hidden', 'true');
+        this.el = document.createElement('div');
+        this.el.className = 'md-field';
+        textarea.after(this.el);
+        this.el.append(textarea, this.view);
+        this.starts = new WeakMap();
+        addFormatKeys(textarea);
+        textarea.addEventListener('focus', () => this.render(true));
+        // The formatted copy can be taller or shorter than the textarea.
+        textarea.addEventListener('blur', () => afterPress(() => this.render()));
+        this.view.addEventListener('mousedown', (e) => this.edit(e));
+        this.render();
+    }
+
+    // Call after changing the textarea's value.
+    render(editing = document.activeElement === this.textarea && document.hasFocus()) {
+        const text = this.textarea.value;
+        const runs = editing ? [] : emphasisRuns(text);
+        const formatted = runs.some((run) => run.bold || run.italic);
+        this.el.classList.toggle('formatted', formatted);
+        this.view.hidden = !formatted;
+        // Where each piece of text starts in the textarea, to put the cursor there.
+        this.starts = new WeakMap();
+        this.view.replaceChildren(...(formatted ? runs.map((run) => this.runNode(text, run)) : []));
+        if (!formatted) autoGrow(this.textarea);
+    }
+
+    runNode(text, { start, end, bold, italic }) {
+        let node = document.createTextNode(text.slice(start, end));
+        this.starts.set(node, start);
+        for (const [on, tag] of [[italic, 'em'], [bold, 'strong']]) {
+            if (!on) continue;
+            const wrapper = document.createElement(tag);
+            wrapper.append(node);
+            node = wrapper;
+        }
+        return node;
+    }
+
+    edit(e) {
+        if (e.button !== 0) return;
+        // Focus the textarea here, not the copy, so a redraw can't swallow the click.
+        e.preventDefault();
+        const hit = document.caretRangeFromPoint(e.clientX, e.clientY);
+        const offset = hit && this.view.contains(hit.startContainer) ? this.offsetOf(hit.startContainer, hit.startOffset) : this.textarea.value.length;
+        const { scrollTop } = this.view;
+        this.textarea.focus({ preventScroll: true });
+        this.textarea.setSelectionRange(offset, offset);
+        this.textarea.scrollTop = scrollTop;
+    }
+
+    // The offset in the textarea of a point in the formatted copy.
+    offsetOf(node, offset) {
+        if (this.starts.has(node)) return this.starts.get(node) + offset;
+        // Between elements: the start of the next piece of text, or the end of the last.
+        const point = document.createRange();
+        point.setStart(node, offset);
+        const walker = document.createTreeWalker(this.view, NodeFilter.SHOW_TEXT);
+        let end = 0;
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+            if (point.comparePoint(text, 0) >= 0) return this.starts.get(text);
+            end = this.starts.get(text) + text.length;
+        }
+        return end;
+    }
+}
+
 // ---- Panes ------------------------------------------------------------------
 //
 // Every tab has its own notes and tasks, and so does every tab group. A tab in a
@@ -128,6 +256,8 @@ class Pane {
             tasksBody: q('.tasks-body'),
             tasksCount: q('.tasks-count'),
         };
+        this.notesText = new FormattedText(this.el.notes);
+        addFormatKeys(this.el.newTodo);
         this.wire();
         this.wireReorder();
         if (kind === 'group') this.wireRename();
@@ -182,7 +312,7 @@ class Pane {
             clearTimeout(this.notesTimer);
             this.notesTimer = null;
             notes.value = '';
-            autoGrow(notes);
+            this.notesText.render();
             notesDelete.hidden = true;
             send({ type: 'updateNotes', key: this.rec.key, notes: '' }).catch(reportError);
         });
@@ -236,6 +366,7 @@ class Pane {
         if (full || (document.activeElement !== notes && this.notesTimer === null)) {
             if (notes.value !== this.rec.notes) notes.value = this.rec.notes;
             autoGrow(notes);
+            this.notesText.render();
         }
         this.renderTodos();
         this.renderTasksToggle();
@@ -395,7 +526,7 @@ class Pane {
 
         const body = document.createElement('div');
         body.className = 'task-body';
-        body.append(title);
+        body.append(new FormattedText(title).el);
         if (todo.due) {
             const { text, overdue } = describeDue(todo.due);
             const label = document.createElement('button');

@@ -8,6 +8,7 @@ TabStack is an Edge (Manifest V3) extension: a side pane with notes and tasks fo
 - `src/background.js`: service worker. Binds live tabs and groups to records, applies edits from the pane (`ops`), and schedules sync (`syncOne`, `syncAll`).
 - `src/sidepanel/`: the pane (`Pane` class, Settings, dialogs). It talks to the service worker only through `chrome.runtime.sendMessage({type, ...})`, handled by `ops` in `background.js`.
 - `src/lib/sync.js`: the two-way merge of one record with Todoist. It has no browser dependencies, so `test/sync.test.js` runs it in Node against an in-memory fake Todoist.
+- `src/lib/markdown.js`: bold and italic in notes and task titles (CommonMark emphasis, one line at a time) and what Ctrl+B and Ctrl+I change. No browser dependencies either; `test/markdown.test.js` runs it in Node.
 - `src/lib/todoist.js`: Todoist API v1 client. `src/lib/auth.js`: sign-in through dynamic client registration and PKCE.
 - `src/lib/store.js`: records in `chrome.storage.local` (`rec:<key>`); tab and group bindings (`g:<id>`, `t:<id>`) in `chrome.storage.session`.
 - `src/lib/i18n.js`, `src/lib/todoNames.js`: messages, plurals, right-to-left, and the localized Todoist project and task names.
@@ -15,7 +16,7 @@ TabStack is an Edge (Manifest V3) extension: a side pane with notes and tasks fo
 
 ## Commands
 
-- `npm test`: unit tests (Node 20+) for sync and translations. Run after every change.
+- `npm test`: unit tests (Node 20+) for sync, formatting, and translations. Run after every change.
 - `npm run package`: builds `dist/tabstack-<version>.zip` with only the runtime files.
 - Try it: `edge://extensions`, Developer mode, Load unpacked, select the repo root. Reload the extension after changes; reloading also runs a full sync (`syncAll({everything: true})`).
 - UI checks: drive Edge with Playwright (`chromium.launchPersistentContext('', {channel: 'msedge', args: ['--disable-extensions-except=<repo>', '--load-extension=<repo>']})`), open `chrome-extension://<id>/src/sidepanel/sidepanel.html`, and dismiss the setup dialog with **Not now**. Keep Playwright out of `package.json`; install it in a temp folder. Check light and dark mode, and a narrow and a wide pane.
@@ -35,6 +36,7 @@ TabStack is an Edge (Manifest V3) extension: a side pane with notes and tasks fo
 - Use logical CSS properties (`margin-inline-start`, `inset-inline-end`) and `dir="auto"` on user text, so right-to-left languages mirror.
 - Text boxes size themselves with `autoGrow`. A `flex: 1` textarea inside a column flexbox ignores that height; give it `flex: none`.
 - `renderTodos` doesn't redraw while a task title is being edited or a date picker is open (`editingTitle`), and restores focus to the same button after a redraw. Keep that when adding controls to a task row.
+- Notes and task titles are Markdown, as Todoist keeps them. `FormattedText` shows a textarea's bold and italic in a copy (`.md-view`) while it isn't focused; call its `render()` after setting the textarea's value in code. Text boxes get Ctrl+B and Ctrl+I from `addFormatKeys`.
 - Edge's default extension-page CSS shrinks body text, so the pane sets its own font size.
 
 ## Localization
